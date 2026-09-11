@@ -3,7 +3,7 @@
 文档版本：**V1.17**（[官方文档](https://www.pushplus.plus/doc/guide/openApi.html)）  
 在线调试：https://api.pushplus.plus/doc-6905395
 
-本文件供智能体在需要查询发送结果、管理群组/好友/黑名单/渠道/ClawBot/QQ 机器人、配置设置等场景时按需阅读。日常发消息请优先使用 [SKILL.md](SKILL.md) 中的 `/send` 与 `/batchSend`（用户 token，无需 AccessKey）。
+本文件供智能体在需要查询发送结果、管理群组/好友/黑名单/渠道/ClawBot/QQ 机器人、配置设置/消息规则等场景时按需阅读。日常发消息请优先使用 [SKILL.md](SKILL.md) 中的 `/send` 与 `/batchSend`（用户 token，无需 AccessKey）。
 
 ## 何时使用开放接口
 
@@ -16,6 +16,7 @@
 | 绑定 ClawBot | 是 | ClawBot 接口 |
 | 绑定 QQ 机器人 / 管群配置 | 是 | QQ 机器人接口 |
 | 上传图片 | 是 | 图片服务 |
+| 配置消息规则 / 看触发记录 | 是 | 消息规则接口（需会员） |
 
 ## 认证（AccessKey）
 
@@ -362,10 +363,75 @@ curl -s -X POST "https://www.pushplus.plus/api/open/friend/removeBlacklist?id=1"
 
 ---
 
+## 十三、消息规则接口（需会员）
+
+开启后，消息接口和邮件推送（`{令牌}@yp9.cn`）会先走规则匹配，再按规则改写标题、内容、渠道后发送。单账号最多 20 条规则；单条最多 20 个模板变量、5 个发送目标。用法教程：[消息规则](https://www.pushplus.plus/doc/function/rule.html)。
+
+基址：`https://www.pushplus.plus/api/open/forwardRule`
+
+| 能力 | 方法 | 路径 | 关键参数 |
+|------|------|------|----------|
+| 列表 | POST | `/list` | 分页 |
+| 详情 | GET | `/detail` | query: `ruleId` |
+| 新增 | POST | `/add` | `ruleName` 必填；可选 tokenId/sourceType/condition/variables/targets 等 |
+| 修改 | POST | `/edit` | 另加 `id`；会整体覆盖变量和发送目标 |
+| 删除 | DELETE | `/delete` | query: `ruleId`（不可撤销） |
+| 启用停用 | GET | `/changeStatus` | query: `ruleId`, `status`（1启用/0停用） |
+| 测试 | POST | `/test` | 模拟请求，**不会真正发送** |
+| 获取总开关 | GET | `/setting` | 无参数 |
+| 设置总开关 | GET | `/setting` | query: `mode` |
+
+触发记录基址：`https://www.pushplus.plus/api/open/forwardLog`
+
+| 能力 | 方法 | 路径 | 关键参数 |
+|------|------|------|----------|
+| 列表 | POST | `/list` | 分页；`params.ruleId` / `params.matchResult` 可选 |
+| 详情 | GET | `/detail` | query: `logId` |
+
+### 枚举
+
+| 字段 | 值 |
+|------|----|
+| `tokenId` | `-1` 全部令牌 / `0` 用户令牌 / `>0` 消息令牌 id |
+| `sourceType` | `0` 全部 / `1` 消息接口 / `2` 邮件 |
+| `status` | `1` 启用 / `0` 停用 |
+| `mode` | `0` 关闭 / `1` 开启且未命中仍按默认推送 / `2` 开启且未命中不推送 |
+| `matchResult` | `0` 条件不满足 / `1` 已转发 / `2` 频率限制 / `3` 不在触发时间段 / `4` 执行异常 |
+| 变量 `sourceType` | `1` 请求头 / `2` Query / `3` 请求体 / `4` URL 路径 / `5` 主题（邮件） |
+| `extractType` | `1` 序列化数据 / `2` 正则 / `3` JSONPath / `4` 原始全文 |
+
+`mode` 为 1 或 2 时需开通会员，否则返回「消息规则需开通会员后才能开启」。
+
+```bash
+# 开启总开关（未命中仍按默认推送）
+curl -s "https://www.pushplus.plus/api/open/forwardRule/setting?mode=1" \
+  -H "access-key: ACCESS_KEY"
+
+# 新增规则
+curl -s -X POST "https://www.pushplus.plus/api/open/forwardRule/add" \
+  -H "Content-Type: application/json" \
+  -H "access-key: ACCESS_KEY" \
+  -d '{"ruleName":"阿里云监控多渠道","tokenId":-1,"sourceType":1,"condition":{"logic":"and","items":[{"varName":"alertState","operator":"eq","value":"ALERT"}]},"titleTemplate":"{{alertName}}","variables":[{"varName":"alertName","sourceType":3,"extractType":1,"extractKey":"alertName"}],"targets":[{"channel":"wechat","messageType":"one"}]}'
+
+# 测试（不发送）
+curl -s -X POST "https://www.pushplus.plus/api/open/forwardRule/test" \
+  -H "Content-Type: application/json" \
+  -H "access-key: ACCESS_KEY" \
+  -d '{"sourceType":1,"body":"{\"alertState\":\"ALERT\",\"alertName\":\"ECS-内存\"}","conditionExpr":"alertState == '\''ALERT'\''","titleTemplate":"{{alertName}}","variables":[{"varName":"alertName","sourceType":3,"extractType":1,"extractKey":"alertName"},{"varName":"alertState","sourceType":3,"extractType":1,"extractKey":"alertState"}]}'
+
+# 触发记录
+curl -s -X POST "https://www.pushplus.plus/api/open/forwardLog/list" \
+  -H "Content-Type: application/json" \
+  -H "access-key: ACCESS_KEY" \
+  -d '{"current":1,"pageSize":20,"params":{"matchResult":1}}'
+```
+
+---
+
 ## Agent 调用要点
 
 1. **先发消息用 token，再查结果用 AccessKey**：`/send` 返回 `shortCode` → 开放接口查 `status`。
-2. **破坏性操作**（删消息、删群组、删好友、删 QQ 群配置、拉黑好友/订阅人、解绑 ClawBot / QQ 机器人、关发送）必须先向用户确认。拉黑会解除关系且对方无法再加入/添加，解除黑名单也不会自动恢复。
+2. **破坏性操作**（删消息、删群组、删好友、删 QQ 群配置、删消息规则、拉黑好友/订阅人、解绑 ClawBot / QQ 机器人、关发送）必须先向用户确认。拉黑会解除关系且对方无法再加入/添加，解除黑名单也不会自动恢复。
 3. **分页**：多数列表 `pageSize` 最大 50。
 4. **脱敏**：输出中遮盖 token、secretKey、accessKey、webhookUrl、邮箱密码等。
 5. 完整字段与示例见 [开放接口文档](https://www.pushplus.plus/doc/guide/openApi.html)；发送参数见 [消息接口文档](https://www.pushplus.plus/doc/guide/api.html)。

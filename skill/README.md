@@ -3,7 +3,7 @@
 [![ClawHub](https://img.shields.io/badge/ClawHub-pushplus--notification-blue)](https://clawhub.ai/skills/pushplus-notification)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An [OpenClaw](https://clawhub.ai) agent skill that enables AI agents to send push notifications via [PushPlus](https://www.pushplus.plus) HTTP API (消息接口 V1.17) to WeChat, ClawBot, QQ bot, email, webhook, SMS, App, and more — with progressive disclosure of Open API (V1.17) for result lookup, account management, friend/topic-user blacklists, and QQ bot binding/group configs.
+An [OpenClaw](https://clawhub.ai) agent skill that enables AI agents to send push notifications via [PushPlus](https://www.pushplus.plus) HTTP API (消息接口 V1.17) to WeChat, ClawBot, QQ bot, email, webhook, SMS, App, and more — with progressive disclosure of Open API (V1.17) for result lookup, account management, friend/topic-user blacklists, QQ bot binding/group configs, and message forward rules.
 
 **Zero dependencies** — works with any agent that has Shell/curl access. No MCP server or extra packages required.
 
@@ -14,7 +14,7 @@ An [OpenClaw](https://clawhub.ai) agent skill that enables AI agents to send pus
 - **11 templates**: HTML, txt, JSON, Markdown, cloudMonitor, Jenkins, route, pay, form, doc, excel（后三者需 `pushId`）
 - **Multi-channel batch**: Send to multiple channels in one `/batchSend` request
 - **Async-aware**: Treats `code=200` as request accepted; returns message shortCode for result lookup
-- **Open API reference**: AccessKey auth, send-result query, topics, friends, blacklists, channels, ClawBot, QQ bot, settings, images — see `reference.md`
+- **Open API reference**: AccessKey auth, send-result query, topics, friends, blacklists, channels, ClawBot, QQ bot, settings, images, message rules — see `reference.md`
 - **Cross-platform**: Works on macOS, Linux, and Windows
 
 ## Prerequisites

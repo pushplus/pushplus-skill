@@ -1,6 +1,6 @@
 ---
 name: pushplus-notification
-description: Send push notifications via pushplus HTTP API to WeChat, ClawBot, QQ bot (direct message or QQ group), email, webhook, SMS, App and more; also manage messages, topics, friends, friend/topic-user blacklists, channels, ClawBot and QQ bot binding/groups via Open API when needed. Use when the user asks to send notifications, push messages, WeChat messages, QQ messages, alerts, reminders, query send results, manage blacklists, or mentions pushplus. No external dependencies — only needs a PUSHPLUS_TOKEN (and AccessKey credentials for Open API) plus curl/Shell access.
+description: Send push notifications via pushplus HTTP API to WeChat, ClawBot, QQ bot (direct message or QQ group), email, webhook, SMS, App and more; also manage messages, topics, friends, friend/topic-user blacklists, channels, ClawBot, QQ bot binding/groups, and message forward rules via Open API when needed. Use when the user asks to send notifications, push messages, WeChat messages, QQ messages, alerts, reminders, query send results, manage blacklists, configure message rules, or mentions pushplus. No external dependencies — only needs a PUSHPLUS_TOKEN (and AccessKey credentials for Open API) plus curl/Shell access.
 license: MIT
 primaryEnv: PUSHPLUS_TOKEN
 requiredEnvVars:
@@ -13,7 +13,7 @@ optionalEnvVars:
     description: Cached Open API access-key (expires ~7200s)
 metadata:
   author: perk-net
-  version: 1.3.3
+  version: 1.3.4
   apiVersion: "1.17"
   openApiVersion: "1.17"
   tags:
@@ -29,7 +29,7 @@ metadata:
 
 通过 pushplus HTTP API 向微信、ClawBot、QQ 机器人、邮箱、webhook、短信、App 等渠道推送消息。无需安装依赖，Shell + curl 即可。
 
-依据：[消息接口文档 V1.17](https://www.pushplus.plus/doc/guide/api.html)。开放能力（查结果 / 群组 / 好友 / 黑名单 / 渠道 / QQ 机器人绑定等）见 [reference.md](reference.md)。
+依据：[消息接口文档 V1.17](https://www.pushplus.plus/doc/guide/api.html)。开放能力（查结果 / 群组 / 好友 / 黑名单 / 渠道 / QQ 机器人绑定 / 消息规则等）见 [reference.md](reference.md)。
 
 ## 前置条件
 
@@ -171,7 +171,7 @@ curl -s -X POST "https://www.pushplus.plus/send" \
 5. **向用户展示标题与内容摘要，获得确认后再发送**
 6. POST 请求；检查 `code` 是否为 200
 7. 成功则反馈流水号（请求已受理）；失败根据 `msg` 说明
-8. 需确认送达 / 管理群组好友黑名单 / 绑定 ClawBot 或 QQ 机器人 → 阅读 [reference.md](reference.md)
+8. 需确认送达 / 管理群组好友黑名单 / 绑定 ClawBot 或 QQ 机器人 / 配置消息规则 → 阅读 [reference.md](reference.md)
 
 ## 模板选择策略
 
@@ -330,7 +330,7 @@ curl -s -X POST "https://www.pushplus.plus/batchSend" \
 - **最小读取**：从 `.env` 只提取 `PUSHPLUS_*` 相关行。
 - **敏感内容警示**：含密码、密钥、PII 时警告将经第三方传输。
 - **不要持久化凭证**：仅在内存中构造请求。
-- **破坏性开放接口**：删消息/群组/好友/QQ 群配置、拉黑、解绑 ClawBot 或 QQ 机器人等须先确认（见 reference.md）。
+- **破坏性开放接口**：删消息/群组/好友/QQ 群配置/消息规则、拉黑、解绑 ClawBot 或 QQ 机器人等须先确认（见 reference.md）。
 
 ## 附加资源
 
