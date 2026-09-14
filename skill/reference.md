@@ -1,9 +1,9 @@
 # pushplus 开放接口参考
 
-文档版本：**V1.17**（[官方文档](https://www.pushplus.plus/doc/guide/openApi.html)）  
+文档版本：**V1.19**（[官方文档](https://www.pushplus.plus/doc/guide/openApi.html)）  
 在线调试：https://api.pushplus.plus/doc-6905395
 
-本文件供智能体在需要查询发送结果、管理群组/好友/黑名单/渠道/ClawBot/QQ 机器人、配置设置/消息规则等场景时按需阅读。日常发消息请优先使用 [SKILL.md](SKILL.md) 中的 `/send` 与 `/batchSend`（用户 token，无需 AccessKey）。
+本文件供智能体在需要查询发送结果、管理群组/好友/黑名单/渠道/ClawBot/新消息ClawBot/QQ 机器人、配置设置/消息规则等场景时按需阅读。日常发消息请优先使用 [SKILL.md](SKILL.md) 中的 `/send` 与 `/batchSend`（用户 token，无需 AccessKey）。
 
 ## 何时使用开放接口
 
@@ -13,7 +13,8 @@
 | 查发送是否成功 | 是 | `GET .../message/sendMessageResult` |
 | 列消息、删消息 | 是 | 消息接口 |
 | 管群组 / 好友 / 黑名单 / webhook | 是 | 对应模块 |
-| 绑定 ClawBot | 是 | ClawBot 接口 |
+| 绑定 ClawBot | 是 | 微信 ClawBot 接口 |
+| 绑定新消息ClawBot | 是 | 新消息ClawBot 接口（`/open/cmcc`） |
 | 绑定 QQ 机器人 / 管群配置 | 是 | QQ 机器人接口 |
 | 上传图片 | 是 | 图片服务 |
 | 配置消息规则 / 看触发记录 | 是 | 消息规则接口（需会员） |
@@ -95,7 +96,7 @@ curl -s "https://www.pushplus.plus/api/open/message/sendMessageResult?shortCode=
 | 获取用户 token | GET | `/token` | data 为用户 token 字符串 |
 | 个人资料 | GET | `/myInfo` | 含积分、实名、会员等 |
 | 解封剩余时间 | GET | `/userLimitTime` | `sendLimit`: 1 无限制 / 2 短期 / 3 永久 |
-| 当日请求次数 | GET | `/sendCount` | 各渠道当日调用次数，含 `qqBotSendCount` |
+| 当日请求次数 | GET | `/sendCount` | 各渠道当日调用次数，含 `qqBotSendCount`、`cmccSendCount` |
 
 `myInfo` 要点：`verifyStatus`（0 未实名 / 1 已实名）、`points`、`vipInfo.isVip` / `vipInfo.lastDay`、`token`、`phoneNumber`、`email`。
 
@@ -204,7 +205,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/topicUser/removeBlacklist?id
 | 邮箱渠道列表 | POST | `/api/open/mail/list` |
 | 邮箱详情 | GET | `/api/open/mail/detail?mailId=` |
 
-企微 `cpCode`、邮箱 `mailCode` 可作为 `/send` 的 `option`。QQ 机器人的群配置（`qqCode`）见「八、QQ 机器人接口」。
+企微 `cpCode`、邮箱 `mailCode` 可作为 `/send` 的 `option`。QQ 机器人的群配置（`qqCode`）见「九、QQ 机器人接口」。新消息ClawBot 不需要 `option`，见「八、新消息ClawBot 接口」。
 
 ---
 
@@ -224,7 +225,40 @@ curl -s -X POST "https://www.pushplus.plus/api/open/topicUser/removeBlacklist?id
 
 ---
 
-## 八、QQ 机器人接口
+## 八、新消息ClawBot 接口
+
+基址：`https://www.pushplus.plus/api/open/cmcc`
+
+需先在手机 5G 消息的「新消息ClawBot」应用号中获取 Channel API Key，再调用绑定接口。发送消息时 `channel` 传 `cmcc`，不填 `option`。仅支持中国移动用户。页面操作见 [新消息ClawBot渠道使用说明](https://www.pushplus.plus/doc/channel/cmcc.html)。
+
+| 能力 | 方法 | 路径 | 说明 |
+|------|------|------|------|
+| 绑定 | POST | `/bind` | body: `apiKey`（必填，须以 `ak_` 或 `app_` 开头） |
+| 查询绑定状态 | GET | `/info` | 无参数 |
+| 解绑 | GET | `/unbind` | 无参数（不可逆，需确认） |
+| 发送测试消息 | GET | `/test` | 无参数；未绑定返回「未绑定新消息ClawBot」 |
+
+`info` 返回：`bound`（0 未绑定 / 1 已绑定）、`apiKeyMasked`（脱敏后的 API Key）、`createTime`（绑定时间）。
+
+```bash
+# 1. 绑定（apiKey 来自手机 5G 消息「新消息ClawBot」应用号）
+curl -s -X POST "https://www.pushplus.plus/api/open/cmcc/bind" \
+  -H "Content-Type: application/json" \
+  -H "access-key: ACCESS_KEY" \
+  -d '{"apiKey":"ak_xxxxxxxxxxxxxxxx"}'
+
+# 2. 查询绑定状态，bound=1 即可用 channel=cmcc 发消息
+curl -s "https://www.pushplus.plus/api/open/cmcc/info" -H "access-key: ACCESS_KEY"
+
+# 3. 发送测试消息，到手机应用号中确认
+curl -s "https://www.pushplus.plus/api/open/cmcc/test" -H "access-key: ACCESS_KEY"
+```
+
+绑定流程：用户从手机 5G 消息应用号复制 Channel API Key → `/bind` → `/info` 确认 `bound=1` → `/send` 且 `channel=cmcc`（建议 `template=txt`）。**不要在输出中展示完整 apiKey**。
+
+---
+
+## 九、QQ 机器人接口
 
 基址：`https://www.pushplus.plus/api/open/qqBot`
 
@@ -270,7 +304,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/add" \
 
 ---
 
-## 九、功能设置接口
+## 十、功能设置接口
 
 基址：`https://www.pushplus.plus/api/open/setting`
 
@@ -286,11 +320,11 @@ curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/add" \
 | 打开方式 | GET | `/changeOpenMessageType` | `openMessageType`：0 H5 / 1 小程序 |
 | 插件转发 | GET | `/extension` | `forward`：0 否 / 1 是（微信消息同步插件/桌面端） |
 
-默认渠道 `channel`：`wechat` / `cp` / `webhook` / `mail` / `sms` / `voice` / `extension` / `qq`。
+默认渠道 `channel`：`wechat` / `cp` / `webhook` / `mail` / `sms` / `voice` / `extension` / `clawbot` / `cmcc` / `qq`。
 
 ---
 
-## 十、好友功能接口
+## 十一、好友功能接口
 
 基址：`https://www.pushplus.plus/api/open/friend`
 
@@ -331,7 +365,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/friend/removeBlacklist?id=1"
 
 ---
 
-## 十一、预处理信息接口（需会员）
+## 十二、预处理信息接口（需会员）
 
 基址：`https://www.pushplus.plus/api/open/pre`
 
@@ -348,7 +382,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/friend/removeBlacklist?id=1"
 
 ---
 
-## 十二、图片服务接口
+## 十三、图片服务接口
 
 图片约 30 天有效；可主动删除。
 
@@ -363,7 +397,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/friend/removeBlacklist?id=1"
 
 ---
 
-## 十三、消息规则接口（需会员）
+## 十四、消息规则接口（需会员）
 
 开启后，消息接口和邮件推送（`{令牌}@yp9.cn`）会先走规则匹配，再按规则改写标题、内容、渠道后发送。单账号最多 20 条规则；单条最多 20 个模板变量、5 个发送目标。用法教程：[消息规则](https://www.pushplus.plus/doc/function/rule.html)。
 
@@ -431,7 +465,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/forwardLog/list" \
 ## Agent 调用要点
 
 1. **先发消息用 token，再查结果用 AccessKey**：`/send` 返回 `shortCode` → 开放接口查 `status`。
-2. **破坏性操作**（删消息、删群组、删好友、删 QQ 群配置、删消息规则、拉黑好友/订阅人、解绑 ClawBot / QQ 机器人、关发送）必须先向用户确认。拉黑会解除关系且对方无法再加入/添加，解除黑名单也不会自动恢复。
+2. **破坏性操作**（删消息、删群组、删好友、删 QQ 群配置、删消息规则、拉黑好友/订阅人、解绑 ClawBot / 新消息ClawBot / QQ 机器人、关发送）必须先向用户确认。拉黑会解除关系且对方无法再加入/添加，解除黑名单也不会自动恢复。
 3. **分页**：多数列表 `pageSize` 最大 50。
 4. **脱敏**：输出中遮盖 token、secretKey、accessKey、webhookUrl、邮箱密码等。
 5. 完整字段与示例见 [开放接口文档](https://www.pushplus.plus/doc/guide/openApi.html)；发送参数见 [消息接口文档](https://www.pushplus.plus/doc/guide/api.html)。

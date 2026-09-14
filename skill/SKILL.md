@@ -1,6 +1,6 @@
 ---
 name: pushplus-notification
-description: Send push notifications via pushplus HTTP API to WeChat, ClawBot, QQ bot (direct message or QQ group), email, webhook, SMS, App and more; also manage messages, topics, friends, friend/topic-user blacklists, channels, ClawBot, QQ bot binding/groups, and message forward rules via Open API when needed. Use when the user asks to send notifications, push messages, WeChat messages, QQ messages, alerts, reminders, query send results, manage blacklists, configure message rules, or mentions pushplus. No external dependencies — only needs a PUSHPLUS_TOKEN (and AccessKey credentials for Open API) plus curl/Shell access.
+description: Send push notifications via pushplus HTTP API to WeChat, WeChat ClawBot, 新消息ClawBot (cmcc), QQ bot (direct message or QQ group), email, webhook, SMS, App and more; also manage messages, topics, friends, friend/topic-user blacklists, channels, ClawBot, 新消息ClawBot, QQ bot binding/groups, and message forward rules via Open API when needed. Use when the user asks to send notifications, push messages, WeChat messages, QQ messages, 新消息ClawBot, alerts, reminders, query send results, manage blacklists, configure message rules, or mentions pushplus. No external dependencies — only needs a PUSHPLUS_TOKEN (and AccessKey credentials for Open API) plus curl/Shell access.
 license: MIT
 primaryEnv: PUSHPLUS_TOKEN
 requiredEnvVars:
@@ -13,23 +13,24 @@ optionalEnvVars:
     description: Cached Open API access-key (expires ~7200s)
 metadata:
   author: perk-net
-  version: 1.3.4
-  apiVersion: "1.17"
-  openApiVersion: "1.17"
+  version: 1.3.5
+  apiVersion: "1.18"
+  openApiVersion: "1.19"
   tags:
     - notification
     - pushplus
     - wechat
     - clawbot
+    - cmcc
     - qqbot
     - messaging
 ---
 
 # pushplus Notification
 
-通过 pushplus HTTP API 向微信、ClawBot、QQ 机器人、邮箱、webhook、短信、App 等渠道推送消息。无需安装依赖，Shell + curl 即可。
+通过 pushplus HTTP API 向微信、微信 ClawBot、新消息ClawBot、QQ 机器人、邮箱、webhook、短信、App 等渠道推送消息。无需安装依赖，Shell + curl 即可。
 
-依据：[消息接口文档 V1.17](https://www.pushplus.plus/doc/guide/api.html)。开放能力（查结果 / 群组 / 好友 / 黑名单 / 渠道 / QQ 机器人绑定 / 消息规则等）见 [reference.md](reference.md)。
+依据：[消息接口文档 V1.18](https://www.pushplus.plus/doc/guide/api.html)。开放能力（查结果 / 群组 / 好友 / 黑名单 / 渠道 / ClawBot / 新消息ClawBot / QQ 机器人绑定 / 消息规则等）见 [reference.md](reference.md)。
 
 ## 前置条件
 
@@ -93,6 +94,7 @@ curl -s -X POST "https://www.pushplus.plus/send" \
 | `extension` | 免费 | 浏览器扩展插件 / 桌面应用程序 |
 | `webhook` | 免费 | 第三方 webhook（企微/钉钉/飞书/bark/Gotify/轻联/集简云/server酱/IFTTT/WxPusher 等）；需 `option` |
 | `clawbot` | 免费 | 微信 ClawBot |
+| `cmcc` | 免费 | 新消息ClawBot；仅支持中国移动用户；需先绑定 Channel API Key；不填 `option` |
 | `qq` | 免费 | QQ 机器人；不填 `option` 发给自己，填配置编码发到对应 QQ 群；需先绑定 |
 | `cp` | 免费 | 企业微信应用；需 `option` |
 | `mail` | 免费 | 邮箱；`option` 可选 |
@@ -166,12 +168,12 @@ curl -s -X POST "https://www.pushplus.plus/send" \
 
 1. 获取 `PUSHPLUS_TOKEN`
 2. 选择 `template` 与 `channel`（默认 `html` + `wechat`）
-3. `webhook` / `cp` 确认已配置渠道编码并填入 `option`；`mail` 的 `option` 可选；`qq` 发给自己不填 `option`，发到群则填群配置编码
+3. `webhook` / `cp` 确认已配置渠道编码并填入 `option`；`mail` 的 `option` 可选；`qq` 发给自己不填 `option`，发到群则填群配置编码；`cmcc` 不填 `option`，需先绑定
 4. `template` 为 `form` / `doc` / `excel` 时确认已有对应 `pushId`（须先在官网创建）
 5. **向用户展示标题与内容摘要，获得确认后再发送**
 6. POST 请求；检查 `code` 是否为 200
 7. 成功则反馈流水号（请求已受理）；失败根据 `msg` 说明
-8. 需确认送达 / 管理群组好友黑名单 / 绑定 ClawBot 或 QQ 机器人 / 配置消息规则 → 阅读 [reference.md](reference.md)
+8. 需确认送达 / 管理群组好友黑名单 / 绑定 ClawBot、新消息ClawBot 或 QQ 机器人 / 配置消息规则 → 阅读 [reference.md](reference.md)
 
 ## 模板选择策略
 
@@ -215,6 +217,16 @@ curl -s -X POST "https://www.pushplus.plus/send" \
 curl -s -X POST "https://www.pushplus.plus/send" \
   -H "Content-Type: application/json" \
   -d '{"token":"YOUR_TOKEN","title":"提醒","content":"任务已完成","template":"txt","channel":"clawbot"}'
+```
+
+### 新消息ClawBot
+
+需先在手机 5G 消息「新消息ClawBot」应用号中获取 Channel API Key（`ak_` 或 `app_` 开头），再在个人中心绑定，或用开放接口 `/open/cmcc/bind`（见 [reference.md](reference.md)）。仅支持中国移动用户。不填 `option`。建议 `template=txt`，其他模板会转成纯文本摘要。
+
+```bash
+curl -s -X POST "https://www.pushplus.plus/send" \
+  -H "Content-Type: application/json" \
+  -d '{"token":"YOUR_TOKEN","title":"提醒","content":"任务已完成","template":"txt","channel":"cmcc"}'
 ```
 
 ### QQ 机器人
@@ -330,7 +342,7 @@ curl -s -X POST "https://www.pushplus.plus/batchSend" \
 - **最小读取**：从 `.env` 只提取 `PUSHPLUS_*` 相关行。
 - **敏感内容警示**：含密码、密钥、PII 时警告将经第三方传输。
 - **不要持久化凭证**：仅在内存中构造请求。
-- **破坏性开放接口**：删消息/群组/好友/QQ 群配置/消息规则、拉黑、解绑 ClawBot 或 QQ 机器人等须先确认（见 reference.md）。
+- **破坏性开放接口**：删消息/群组/好友/QQ 群配置/消息规则、拉黑、解绑 ClawBot / 新消息ClawBot 或 QQ 机器人等须先确认（见 reference.md）。
 
 ## 附加资源
 
