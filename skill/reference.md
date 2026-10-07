@@ -1,6 +1,6 @@
 # pushplus 开放接口参考
 
-文档版本：**V1.19**（[官方文档](https://www.pushplus.plus/doc/guide/openApi.html)）  
+文档版本：**V1.20**（[官方文档](https://www.pushplus.plus/doc/guide/openApi.html)）  
 在线调试：https://api.pushplus.plus/doc-6905395
 
 本文件供智能体在需要查询发送结果、管理群组/好友/黑名单/渠道/ClawBot/新消息ClawBot/QQ 机器人、配置设置/消息规则等场景时按需阅读。日常发消息请优先使用 [SKILL.md](SKILL.md) 中的 `/send` 与 `/batchSend`（用户 token，无需 AccessKey）。
@@ -15,7 +15,7 @@
 | 管群组 / 好友 / 黑名单 / webhook | 是 | 对应模块 |
 | 绑定 ClawBot | 是 | 微信 ClawBot 接口 |
 | 绑定新消息ClawBot | 是 | 新消息ClawBot 接口（`/open/cmcc`） |
-| 绑定 QQ 机器人 / 管群配置 | 是 | QQ 机器人接口 |
+| 绑定 QQ 机器人 / 添加自有机器人 / 管群配置 | 是 | QQ 机器人接口 |
 | 上传图片 | 是 | 图片服务 |
 | 配置消息规则 / 看触发记录 | 是 | 消息规则接口（需会员） |
 
@@ -262,26 +262,37 @@ curl -s "https://www.pushplus.plus/api/open/cmcc/test" -H "access-key: ACCESS_KE
 
 基址：`https://www.pushplus.plus/api/open/qqBot`
 
+除 pushplus 官方机器人外，用户可添加自己在 QQ 开放平台创建的机器人（自有机器人；普通用户 1 个，会员 5 个）。一个账号可绑定多个机器人，其中一个为**默认机器人**：`/send` 且 `channel=qq` 不填 `option` 时由默认机器人发给自己。下表中的 `botAppId` 取自 `/myBots` 返回的 `bots[].botAppId`。
+
 | 能力 | 方法 | 路径 | 关键参数 |
 |------|------|------|----------|
-| 获取绑定链接 | GET | `/getBindLink` | query: `refresh`（可选，true 使旧绑定码失效并重新生成） |
-| 查询绑定状态 | GET | `/botInfo` | 无参数 |
-| 解绑 | GET | `/unbind` | 无参数（不可逆，需确认） |
-| 已加入的 QQ 群列表 | GET | `/groupList` | 无参数 |
-| 群配置列表 | POST | `/list` | 分页 `current`, `pageSize` |
-| 新增群配置 | POST | `/add` | `qqName`, `qqCode`, `qqGroupId` 必填 |
-| 修改群配置 | POST | `/edit` | `id`, `qqName`, `qqGroupId`（`qqCode` 不可改） |
-| 删除群配置 | DELETE | `/delete` | query: `id` |
+| 获取绑定链接 | GET | `/getBindLink` | query: `refresh`（可选，true 使旧绑定码失效并重新生成）、`botAppId`（可选，不填为官方机器人；绑定自有机器人时必填） |
+| 查询绑定状态 | GET | `/botInfo` | query: `botAppId`（可选，不填为默认机器人） |
+| 解绑 | GET | `/unbind` | query: `botAppId`（可选，不填解绑官方机器人；需确认） |
+| 已加入的 QQ 群列表 | GET | `/groupList` | query: `botAppId`（可选，不填返回全部） |
+| 配置列表 | POST | `/list` | 分页 `current`, `pageSize` |
+| 新增配置 | POST | `/add` | `qqName`, `qqCode` 必填；`sendType`（1 发给自己 / 2 发到群，默认 2）；`sendType=2` 需 `qqGroupId`；`sendType=1` 需 `botAppId` |
+| 修改配置 | POST | `/edit` | `id`, `qqName`, `qqCode`（传原值，不可改）；`sendType`、`qqGroupId`、`botAppId` 同新增 |
+| 删除配置 | DELETE | `/delete` | query: `id`（需确认） |
+| 我的机器人列表 | GET | `/myBots` | 无参数 |
+| 校验自有机器人凭证 | POST | `/customBot/preview` | `botAppId`, `appSecret`（仅校验不保存） |
+| 添加自有机器人 | POST | `/customBot/add` | `botAppId`, `appSecret` |
+| 修改自有机器人 AppSecret | POST | `/customBot/edit` | `botAppId`, `appSecret`（新值） |
+| 刷新自有机器人头像昵称 | GET | `/customBot/refresh` | query: `botAppId` |
+| 删除自有机器人 | DELETE | `/customBot/delete` | query: `botAppId`（会连带删除其绑定、群和配置；需确认） |
+| 设置默认机器人 | GET | `/setDefault` | query: `botAppId`（须已绑定） |
 
-`getBindLink` 返回：`url`（带参分享链接，用于生成二维码；已绑定用户可能为空）、`bindCode`（绑定码，已是好友时需私聊发给机器人；认领 QQ 群也用此码）、`expireSeconds`（默认 300）、`botAppId`、`botName`、`botAvatar`。
+`getBindLink` 返回：`url`（带参分享链接，用于生成二维码；已绑定该机器人时可能为空）、`bindCode`（绑定码，已是好友时需私聊发给机器人；认领 QQ 群也用此码）、`expireSeconds`（默认 300）、`botAppId`、`botName`、`botAvatar`、`botType`（1 官方 / 2 自有）。
 
-`botInfo` 返回：`isBind`（0 未绑定 / 1 已绑定）、`receiveStatus`（1 可接收 / 0 用户已关闭单聊接收）、`createTime`、`botInfo{botId, username, avatar, appId, shareUrl}`（`shareUrl` 可用于拉机器人进群）。
+`botInfo` 返回：`isBind`（0 未绑定 / 1 已绑定）、`receiveStatus`（1 可接收 / 0 用户已关闭单聊接收）、`createTime`、`botInfo{botId, username, avatar, botAppId, shareUrl, botType}`（`shareUrl` 可用于拉机器人进群）。`/customBot/preview` 返回的也是这个 `botInfo` 结构。
 
-`groupList` 项：`id`（新增配置时作为 `qqGroupId`）、`groupOpenId`、`groupRemark`、`status`（1 在群 / 2 群消息接收关闭）、`groupName`、`groupFingerMemo`、`groupClassText`、`groupTags`、`groupMemberNum`、`createTime`。
+`myBots` 返回：`bots[]`（`botAppId`、`botId`、`username`、`avatar`、`shareUrl`、`botType`、`isBind`、`receiveStatus`、`isDefault`、`bindTime`；官方在前、自有在后）、`customBotCount`、`customBotLimit`、`webhookUrl`（需在 QQ 开放平台配置的回调地址）、`serverIps`（需加入 QQ 开放平台 IP 白名单）、`events`（需订阅的事件）。
 
-群配置列表项：`id`、`qqName`、`qqCode`（**发送消息时作为 `option`**）、`sendType`（2 发到 QQ 群）、`qqGroupId`、`groupRemark`、`groupOpenId`、`groupName`、`updateTime`。
+`groupList` 项：`id`（新增配置时作为 `qqGroupId`）、`groupOpenId`、`groupRemark`、`status`（1 在群 / 0 已退群 / 2 群消息接收关闭）、`groupName`、`groupFingerMemo`、`groupClassText`、`groupTags`、`groupMemberNum`、`createTime`。
 
-配置约束：仅用于发到 QQ 群（发给自己无需配置）；普通用户最多 5 个，会员最多 30 个；同一 QQ 群不可重复创建；`qqCode` 创建后不可修改（最多 32 字符，仅字母、数字、下划线、中划线）；`qqName` 最多 64 字符；目标群须允许机器人主动消息。
+配置列表项：`id`、`qqName`、`qqCode`（**发送消息时作为 `option`**）、`sendType`（1 发给自己 / 2 发到 QQ 群）、`qqGroupId`、`groupRemark`、`groupOpenId`、`groupName`、`botAppId`、`botName`、`botAvatar`、`updateTime`。
+
+配置约束：只用默认机器人发给自己时无需配置；同一 QQ 群、同一机器人的“发给自己”均不可重复创建；`qqCode` 创建后不可修改（最多 32 字符，仅字母、数字、下划线、中划线）；`qqName` 最多 64 字符；发到群时目标群须允许机器人主动消息；发给自己时 `botAppId` 须已绑定。
 
 ```bash
 # 1. 取绑定链接，把 url 生成二维码给用户扫，或让用户私聊发送 bindCode
@@ -297,10 +308,35 @@ curl -s "https://www.pushplus.plus/api/open/qqBot/groupList" -H "access-key: ACC
 curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/add" \
   -H "Content-Type: application/json" \
   -H "access-key: ACCESS_KEY" \
-  -d '{"qqName":"交流群推送","qqCode":"qqgroup","qqGroupId":1}'
+  -d '{"qqName":"交流群推送","qqCode":"qqgroup","sendType":2,"qqGroupId":1}'
 ```
 
-绑定流程：`/getBindLink` → 用户扫码加机器人好友（已是好友则私聊发送 `bindCode`）→ 轮询 `/botInfo` 直到 `isBind=1` → `/send` 且 `channel=qq`（不填 `option` 发给自己）。发到群还需：把机器人拉进群并允许主动消息 → `/groupList` 取群 `id` → `/add` 建配置 → 发送时 `option` 填 `qqCode`。
+```bash
+# 自有机器人：先 /myBots 拿 webhookUrl、serverIps、events，提示用户在 QQ 开放平台配置好
+curl -s "https://www.pushplus.plus/api/open/qqBot/myBots" -H "access-key: ACCESS_KEY"
+
+# 校验凭证（不保存），确认昵称头像后再添加
+curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/customBot/preview" \
+  -H "Content-Type: application/json" -H "access-key: ACCESS_KEY" \
+  -d '{"botAppId":"102xxxxxx","appSecret":"APP_SECRET"}'
+curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/customBot/add" \
+  -H "Content-Type: application/json" -H "access-key: ACCESS_KEY" \
+  -d '{"botAppId":"102xxxxxx","appSecret":"APP_SECRET"}'
+
+# 绑定该机器人，轮询到 isBind=1
+curl -s "https://www.pushplus.plus/api/open/qqBot/getBindLink?botAppId=102xxxxxx" -H "access-key: ACCESS_KEY"
+curl -s "https://www.pushplus.plus/api/open/qqBot/botInfo?botAppId=102xxxxxx" -H "access-key: ACCESS_KEY"
+
+# 二选一：设为默认（不填 option 即由它发）；或建“发给自己”配置，发送时 option=mybot
+curl -s "https://www.pushplus.plus/api/open/qqBot/setDefault?botAppId=102xxxxxx" -H "access-key: ACCESS_KEY"
+curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/add" \
+  -H "Content-Type: application/json" -H "access-key: ACCESS_KEY" \
+  -d '{"qqName":"自有机器人私聊","qqCode":"mybot","sendType":1,"botAppId":"102xxxxxx"}'
+```
+
+绑定流程：`/getBindLink`（自有机器人带 `botAppId`）→ 用户扫码加机器人好友（已是好友则私聊发送 `bindCode`）→ 轮询 `/botInfo`（同样带 `botAppId`）直到 `isBind=1` → `/send` 且 `channel=qq`（不填 `option` 由默认机器人发给自己）。发到群还需：把机器人拉进群并允许主动消息 → `/groupList` 取群 `id` → `/add` 建配置 → 发送时 `option` 填 `qqCode`。
+
+自有机器人接入：`/myBots` 取 `webhookUrl`、`serverIps`、`events` 让用户在 QQ 开放平台配置回调地址、IP 白名单与事件订阅 → `/customBot/preview` 校验 → `/customBot/add` → 按上面的绑定流程绑定 → `/setDefault` 或建 `sendType=1` 配置。**`appSecret` 属于敏感凭证，不要在输出中回显**；凭证校验失败多为 IP 白名单未配置。
 
 ---
 
@@ -465,7 +501,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/forwardLog/list" \
 ## Agent 调用要点
 
 1. **先发消息用 token，再查结果用 AccessKey**：`/send` 返回 `shortCode` → 开放接口查 `status`。
-2. **破坏性操作**（删消息、删群组、删好友、删 QQ 群配置、删消息规则、拉黑好友/订阅人、解绑 ClawBot / 新消息ClawBot / QQ 机器人、关发送）必须先向用户确认。拉黑会解除关系且对方无法再加入/添加，解除黑名单也不会自动恢复。
+2. **破坏性操作**（删消息、删群组、删好友、删 QQ 群配置、删消息规则、拉黑好友/订阅人、解绑 ClawBot / 新消息ClawBot / QQ 机器人、删除自有 QQ 机器人、关发送）必须先向用户确认。拉黑会解除关系且对方无法再加入/添加，解除黑名单也不会自动恢复。
 3. **分页**：多数列表 `pageSize` 最大 50。
 4. **脱敏**：输出中遮盖 token、secretKey、accessKey、webhookUrl、邮箱密码等。
 5. 完整字段与示例见 [开放接口文档](https://www.pushplus.plus/doc/guide/openApi.html)；发送参数见 [消息接口文档](https://www.pushplus.plus/doc/guide/api.html)。
