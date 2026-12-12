@@ -1,6 +1,6 @@
 # pushplus 开放接口参考
 
-文档版本：**V1.20**（[官方文档](https://www.pushplus.plus/doc/guide/openApi.html)）  
+文档版本：**V1.21**（[官方文档](https://www.pushplus.plus/doc/guide/openApi.html)）  
 在线调试：https://api.pushplus.plus/doc-6905395
 
 本文件供智能体在需要查询发送结果、管理群组/好友/黑名单/渠道/ClawBot/新消息ClawBot/QQ 机器人、配置设置/消息规则等场景时按需阅读。日常发消息请优先使用 [SKILL.md](SKILL.md) 中的 `/send` 与 `/batchSend`（用户 token，无需 AccessKey）。
@@ -367,23 +367,23 @@ curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/add" \
 | 能力 | 方法 | 路径 | 关键参数 |
 |------|------|------|----------|
 | 个人二维码 | GET | `/getQrCode` | 可选 `appId`, `content`, `second`, `scanCount` |
-| 好友列表 | POST | `/list` | 分页；项含 `token`（发好友消息用）、`friendId`（拉黑/删除用） |
+| 好友列表 | POST | `/list` | 分页；项含 `token`（发好友消息用）、`friendId`（拉黑/删除用）、`appId`/`appName`（好友关系所属的微信服务号，同一好友在不同服务号下各一条） |
 | 删除好友 | GET | `/deleteFriend` | query: `friendId` |
 | 修改备注 | POST | `/editRemark` | `id`（列表 `id`）, `remark` |
-| 加入黑名单 | POST | `/addBlacklist` | query: `friendId`（好友列表中的 **`friendId`**，不是 `id`） |
-| 黑名单列表 | POST | `/blacklistList` | 分页 |
-| 解除黑名单 | POST | `/removeBlacklist` | query: `id`（**黑名单列表**中的 `id`，不是 `friendId`） |
+| 加入黑名单 | POST | `/addBlacklist` | query: `friendId`（好友列表中的 **`friendId`**，不是 `id`）；可选 `appId`（好友列表同一条的 `appId`，为空时传空字符串），只拉黑该服务号 |
+| 黑名单列表 | POST | `/blacklistList` | 分页；按服务号分行 |
+| 解除黑名单 | POST | `/removeBlacklist` | query: `id`（**黑名单列表**中的 `id`，不是 `friendId`）；只解除该条对应的服务号 |
 
 发送好友消息：`/send` 的 `to` 填好友列表中的 `token`，勿与 `topic` 同填。
 
 拉黑说明：
-- 加入后将**解除双方好友关系**，对方无法再添加你
+- 黑名单按微信服务号区分：传 `appId` 只**解除双方在该服务号下的好友关系**，对方无法再通过该服务号添加你，其他服务号不受影响；**不传 `appId` 会拉黑所有服务号**下的关系
 - 不能将自己加入黑名单；**仅可将已有好友**加入黑名单
-- 解除后**不会自动恢复好友关系**，需重新扫码添加
+- 解除只针对该条记录的服务号；解除后**不会自动恢复好友关系**，需重新扫码添加
 
 ```bash
-# 拉黑（friendId = 好友列表 friendId）
-curl -s -X POST "https://www.pushplus.plus/api/open/friend/addBlacklist?friendId=1" \
+# 拉黑（friendId、appId 取自好友列表同一条记录）
+curl -s -X POST "https://www.pushplus.plus/api/open/friend/addBlacklist?friendId=1&appId=wx3b5738bdds3c180" \
   -H "access-key: ACCESS_KEY"
 
 # 黑名单列表
@@ -397,7 +397,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/friend/removeBlacklist?id=1"
   -H "access-key: ACCESS_KEY"
 ```
 
-黑名单列表项：`id`（解除时用）、`friendId`、`nickName`、`headImgUrl`、`createTime`（拉黑时间）。
+黑名单列表项：`id`（解除时用）、`friendId`、`appId`（在哪个服务号下拉黑的，老数据为空字符串）、`appName`（服务号名称）、`nickName`、`headImgUrl`、`createTime`（拉黑时间）。
 
 ---
 

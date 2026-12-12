@@ -67,7 +67,7 @@ No MCP server, no npm packages, no setup — just a token and a shell.
 - Skill 主指令（发送）：`SKILL.md`
 - 开放接口（渐进披露）：`reference.md`
 - [消息接口文档 V1.18](https://www.pushplus.plus/doc/guide/api.html)
-- [开放接口文档 V1.20](https://www.pushplus.plus/doc/guide/openApi.html)
+- [开放接口文档 V1.21](https://www.pushplus.plus/doc/guide/openApi.html)
 
 ## Related
 
