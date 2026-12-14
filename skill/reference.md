@@ -55,7 +55,7 @@ curl -s -X POST "https://www.pushplus.plus/api/common/openApi/getAccessKey" \
 2. 环境变量 `PUSHPLUS_TOKEN`、`PUSHPLUS_SECRET_KEY`（可选已有 `PUSHPLUS_ACCESS_KEY`）
 3. `.env` 中**仅提取**上述变量行
 
-通用响应：`{"code":200,"msg":"...","data":...}`；`code!=200` 时根据 `msg` 排查。
+通用响应：`{"code":200,"msg":"...","data":...}`；`code!=200` 时 `msg` 是概述，**具体原因在 `data`**（字符串），排查时两者都看。AccessKey 缺失或失效返回 `code=302`，重新获取 AccessKey 后重试。
 
 ---
 
@@ -112,7 +112,6 @@ curl -s "https://www.pushplus.plus/api/open/message/sendMessageResult?shortCode=
 | 新增 | POST | `/add` | `name`（必填）, `expireTime`（默认 2999-12-31） |
 | 修改 | POST | `/edit` | `id`, `name`, `expireTime` |
 | 删除 | DELETE | `/deleteToken` | query: `id` |
-| 下拉列表 | GET | `/selectTokenList` | query: `type`：0 全部 / 1 未配默认渠道 |
 
 新增成功时 `data` 为新建的消息 token 字符串。
 
@@ -128,13 +127,13 @@ curl -s "https://www.pushplus.plus/api/open/message/sendMessageResult?shortCode=
 | 我创建的详情 | GET | `/detail` | `topicId` |
 | 我加入的详情 | GET | `/joinTopicDetail` | `topicId` |
 | 新增 | POST | `/add` | `topicCode`, `topicName`, `contact`, `introduction` 必填 |
-| 修改 | POST | `/editTopic` | `topic`（群组编号）, `topicCode`, `topicName` 必填 |
+| 修改 | POST | `/editTopic` | `topicId`（群组编号）, `topicCode`, `topicName` 必填 |
 | 二维码 | GET | `/qrCode` | `topicId`；`second` 默认 604800（最长 30 天）；`scanCount` 默认 -1（无限） |
 | 退出 | GET | `/exitTopic` | `topicId` |
 | 删除 | GET | `/delete` | `topicId` |
-| 积分群上下架 | POST | `/isOpen` | `topic`, `isOpen`（1 上架 / 0 下架） |
+| 积分群上下架 | POST | `/isOpen` | `topicId`, `isOpen`（1 上架 / 0 下架） |
 
-`topicType`：0 普通 / 1 积分 / 2 公开。列表含 `topicCode`（发送消息时 `topic` 参数用此编码）。
+群组 `topicType`：1 积分 / 2 公开（新增时默认）/ 3 私密；积分群组的 `price` 为整数。列表含 `topicCode`（发送消息时 `topic` 参数用此编码）。
 
 ---
 
@@ -189,8 +188,9 @@ curl -s -X POST "https://www.pushplus.plus/api/open/topicUser/removeBlacklist?id
 | 详情 | GET | `/detail` | `webhookId` |
 | 新增 | POST | `/add` | `webhookCode`, `webhookName`, `webhookType`, `webhookUrl` |
 | 修改 | POST | `/edit` | 另加 `id` |
+| 删除 | GET | `/delete` | `webhookId` |
 
-`webhookType`：1 企微机器人 / 2 钉钉 / 3 飞书 / 4 Server酱 / 50 bark / 6 企微应用 / 7 腾讯轻联 / 8 IFTTT / 9 集简云 / 10 Gotify / 11 WxPusher / 12 自定义。
+`webhookType`：1 企微机器人 / 2 钉钉 / 3 飞书 / 4 Server酱 / 5 bark / 6 企微应用 / 7 腾讯轻联 / 8 IFTTT / 9 集简云 / 10 Gotify / 11 WxPusher / 12 自定义。
 
 自定义类型（12）可额外传 `httpMethod`、`headers`、`body`。
 
@@ -201,6 +201,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/topicUser/removeBlacklist?id
 | 能力 | 方法 | 路径 |
 |------|------|------|
 | 微信公众号列表 | POST | `/api/open/mp/list` |
+| 微信公众号详情 | GET | `/api/open/mp/detail?id=` |
 | 企业微信应用列表 | POST | `/api/open/cp/list` |
 | 邮箱渠道列表 | POST | `/api/open/mail/list` |
 | 邮箱详情 | GET | `/api/open/mail/detail?mailId=` |
@@ -346,15 +347,19 @@ curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/add" \
 
 | 能力 | 方法 | 路径 | 关键参数 |
 |------|------|------|----------|
+| 获取功能设置 | GET | `/getUserSettings` | 无参数；修改下列开关前先读当前值 |
 | 默认配置列表 | POST | `/listUserDefault` | 分页 |
 | 默认配置详情 | GET | `/detailUserDefault` | `id` |
 | 新增默认配置 | POST | `/addUserDefault` | `channel`, `option`, `pre`, `tokenId`（用户令牌为 0） |
-| 修改默认配置 | POST | `/editUserDefault` | 另加 `id` |
+| 修改默认配置 | POST | `/editUserDefault` | 另加 `id`；整体覆盖，`option`、`pre` 不传即清空，`tokenId` 不传保持原令牌 |
 | 删除默认配置 | DELETE | `/deleteUserDefault` | query: `id` |
 | 接收限制 | GET | `/changeRecevieLimit` | `recevieLimit`：0 全部 / 1 不接收（参数名按官方拼写） |
 | 开/关发送 | GET | `/changeIsSend` | `isSend`：0 禁用 / 1 启用 |
 | 打开方式 | GET | `/changeOpenMessageType` | `openMessageType`：0 H5 / 1 小程序 |
-| 插件转发 | GET | `/extension` | `forward`：0 否 / 1 是（微信消息同步插件/桌面端） |
+| 微信消息转发 | GET | `/extension` | `forward` 按位：0 关闭 / 1 浏览器插件 / 2 App / 3 插件+App |
+| 显示 IP | GET | `/showIp` | `showIp`：0 隐藏 / 1 显示（消息详情中的发送方 IP） |
+
+`getUserSettings` 返回：`defaultChannel` / `defaultChannelTxt` / `defaultWebhook`（用户令牌默认渠道，只读，修改走 `add/editUserDefault`）、`sendLimit`（系统发送限制，只读：0 无限制 / 1 禁止发送 / 2 限制微信 / 21 限制单发微信 / 22 限制群发微信）、`recevieLimit`、`sendType`（即打开方式）、`isSend`、`showIp`、`extension`，取值同上表。
 
 默认渠道 `channel`：`wechat` / `cp` / `webhook` / `mail` / `sms` / `voice` / `extension` / `clawbot` / `cmcc` / `qq`。
 
@@ -368,7 +373,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/qqBot/add" \
 |------|------|------|----------|
 | 个人二维码 | GET | `/getQrCode` | 可选 `appId`, `content`, `second`, `scanCount` |
 | 好友列表 | POST | `/list` | 分页；项含 `token`（发好友消息用）、`friendId`（拉黑/删除用）、`appId`/`appName`（好友关系所属的微信服务号，同一好友在不同服务号下各一条） |
-| 删除好友 | GET | `/deleteFriend` | query: `friendId` |
+| 删除好友 | GET | `/deleteFriend` | query: `friendId`；`appId` 可选（微信小程序 appId） |
 | 修改备注 | POST | `/editRemark` | `id`（列表 `id`）, `remark` |
 | 加入黑名单 | POST | `/addBlacklist` | query: `friendId`（好友列表中的 **`friendId`**，不是 `id`）；可选 `appId`（好友列表同一条的 `appId`，为空时传空字符串），只拉黑该服务号 |
 | 黑名单列表 | POST | `/blacklistList` | 分页；按服务号分行 |
@@ -435,7 +440,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/friend/removeBlacklist?id=1"
 
 ## 十四、消息规则接口（需会员）
 
-开启后，消息接口和邮件推送（`{令牌}@yp9.cn`）会先走规则匹配，再按规则改写标题、内容、渠道后发送。单账号最多 20 条规则；单条最多 20 个模板变量、5 个发送目标。用法教程：[消息规则](https://www.pushplus.plus/doc/function/rule.html)。
+开启后，消息接口（`/send`、`/batchSend`）和邮件推送（`{令牌}@yp9.cn`）会先走规则匹配，再按规则改写标题、内容、渠道后发送。严格模式（`mode=2`）下未命中时，请求带了 `channel` 仍按该渠道直发，否则返回 404「未命中任何消息规则」。单账号最多 20 条规则；单条最多 20 个模板变量、5 个发送目标。用法教程：[消息规则](https://www.pushplus.plus/doc/function/rule.html)。
 
 基址：`https://www.pushplus.plus/api/open/forwardRule`
 
@@ -444,7 +449,7 @@ curl -s -X POST "https://www.pushplus.plus/api/open/friend/removeBlacklist?id=1"
 | 列表 | POST | `/list` | 分页 |
 | 详情 | GET | `/detail` | query: `ruleId` |
 | 新增 | POST | `/add` | `ruleName` 必填；可选 tokenId/sourceType/condition/variables/targets 等 |
-| 修改 | POST | `/edit` | 另加 `id`；会整体覆盖变量和发送目标 |
+| 修改 | POST | `/edit` | 另加 `id`；整体覆盖，未传的条件、预处理、模板、生效时段、备注、变量、发送目标都会被清空，先用 `/detail` 取回完整规则再改 |
 | 删除 | DELETE | `/delete` | query: `ruleId`（不可撤销） |
 | 启用停用 | GET | `/changeStatus` | query: `ruleId`, `status`（1启用/0停用） |
 | 测试 | POST | `/test` | 模拟请求，**不会真正发送** |

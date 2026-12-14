@@ -3,7 +3,7 @@
 [![ClawHub](https://img.shields.io/badge/ClawHub-pushplus--notification-blue)](https://clawhub.ai/skills/pushplus-notification)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An [OpenClaw](https://clawhub.ai) agent skill that enables AI agents to send push notifications via [PushPlus](https://www.pushplus.plus) HTTP API (消息接口 V1.18) to WeChat, WeChat ClawBot, 新消息ClawBot, QQ bot, email, webhook, SMS, App, and more — with progressive disclosure of Open API (V1.20) for result lookup, account management, friend/topic-user blacklists, ClawBot / 新消息ClawBot / QQ bot binding (including user-owned QQ bots), and message forward rules.
+An [OpenClaw](https://clawhub.ai) agent skill that enables AI agents to send push notifications via [PushPlus](https://www.pushplus.plus) HTTP API (消息接口 V1.18) to WeChat, WeChat ClawBot, 新消息ClawBot, QQ bot, email, webhook, SMS, App, and more — with progressive disclosure of Open API (V1.21) for result lookup, account management, friend/topic-user blacklists, ClawBot / 新消息ClawBot / QQ bot binding (including user-owned QQ bots), and message forward rules.
 
 **Zero dependencies** — works with any agent that has Shell/curl access. No MCP server or extra packages required.
 
